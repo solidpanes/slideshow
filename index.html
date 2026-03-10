@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Slideshow Pane - SolidPanes</title>
+  <meta name="description" content="View image slideshows stored as linked data on the decentralized web.">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Slideshow Pane">
+  <meta property="og:description" content="View image slideshows stored as linked data on the decentralized web.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://solidpanes.com/slideshow/">
+  <meta property="og:image" content="https://picsum.photos/id/10/800/600">
+  <meta property="og:site_name" content="SolidPanes">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Slideshow Pane - SolidPanes">
+  <meta name="twitter:description" content="View image slideshows stored as linked data on the decentralized web.">
+  <meta name="twitter:image" content="https://picsum.photos/id/10/800/600">
+
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: #eee; }
+
+    .db-header {
+      background: linear-gradient(135deg, #7C4DFF 0%, #536DFE 100%);
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .db-header a {
+      color: white;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 1rem;
+      white-space: nowrap;
+    }
+    .db-url-bar {
+      flex: 1;
+      background: white;
+      border: none;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      font-size: 0.95rem;
+      color: #333;
+      font-family: inherit;
+    }
+    .db-browse-btn {
+      background: white;
+      border: none;
+      border-radius: 8px;
+      padding: 0.75rem 1.5rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #7C4DFF;
+      cursor: pointer;
+    }
+    .db-status {
+      padding: 0.5rem 1.5rem;
+      font-size: 0.85rem;
+      color: #666;
+      background: #f8f8f8;
+      border-bottom: 1px solid #e0e0e0;
+    }
+
+    .db-pane-card {
+      max-width: 900px;
+      margin: 1.5rem auto;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+    .db-pane-tabs {
+      padding: 0.75rem 1rem 0;
+      display: flex;
+      gap: 0.5rem;
+      border-bottom: 1px solid #eee;
+    }
+    .db-pane-tab {
+      width: 28px;
+      height: 28px;
+      opacity: 0.5;
+      cursor: pointer;
+    }
+    .db-pane-tab.active { opacity: 1; }
+    .db-pane-body { padding: 1rem 1.5rem 1.5rem; }
+
+    /* Slideshow pane styles */
+    .slideshow-container {
+      position: relative;
+    }
+    .slideshow-slide {
+      margin: 0;
+      display: none;
+    }
+    .slideshow-slide.active {
+      display: block;
+    }
+    .slideshow-slide img {
+      width: 100%;
+      border-radius: 8px;
+      display: block;
+    }
+    .slideshow-slide figcaption {
+      text-align: center;
+      padding: 0.75rem 0;
+      color: #666;
+      font-size: 0.9rem;
+    }
+    .slideshow-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      padding: 0.75rem 0;
+    }
+    .slideshow-nav-btn {
+      background: #7C4DFF;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 0.5rem 1.25rem;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .slideshow-nav-btn:hover { background: #6a3de8; }
+    .slideshow-nav-btn:disabled { opacity: 0.4; cursor: default; }
+    .slideshow-counter {
+      color: #888;
+      font-size: 0.9rem;
+      min-width: 60px;
+      text-align: center;
+    }
+    .slideshow-dots {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0;
+    }
+    .slideshow-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ddd;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+    }
+    .slideshow-dot.active { background: #7C4DFF; }
+    .slideshow-dot:hover { background: #b0b0b0; }
+    .slideshow-dot.active:hover { background: #6a3de8; }
+
+    footer {
+      max-width: 900px;
+      margin: 2rem auto;
+      padding: 1rem;
+      text-align: center;
+      color: #999;
+      font-size: 0.8rem;
+    }
+    footer a { color: #7C4DFF; text-decoration: none; }
+  </style>
+</head>
+<body>
+
+  <div class="db-header">
+    <a href="https://solidpanes.com">SolidPanes</a>
+    <input class="db-url-bar" id="urlBar" value="https://pod.example/photos/" readonly>
+    <button class="db-browse-btn" onclick="location.reload()">Browse</button>
+  </div>
+  <div class="db-status">
+    Logged in as: <span style="font-family: monospace; color: #999;">Not logged in</span>
+  </div>
+
+  <div class="db-pane-card">
+    <div class="db-pane-tabs">
+      <img class="db-pane-tab active" src="https://solidos.github.io/solid-ui/src/icons/noun_138712.svg" alt="Slideshow pane" title="slideshow">
+      <img class="db-pane-tab" src="https://solidos.github.io/solid-ui/src/icons/noun_109873.svg" alt="Source pane" title="source">
+    </div>
+    <div class="db-pane-body" id="paneBody"></div>
+  </div>
+
+  <footer>
+    <a href="https://solidpanes.com">&larr; SolidPanes</a> &middot;
+    <a href="https://github.com/solidpanes/slideshow">Source</a>
+  </footer>
+
+  <!-- Structured Data Island: Slideshow images data -->
+  <script type="application/json" id="slideshow-data">
+[
+  { "src": "https://picsum.photos/id/10/800/600", "alt": "Misty forest landscape" },
+  { "src": "https://picsum.photos/id/29/800/600", "alt": "Campfire at dusk" },
+  { "src": "https://picsum.photos/id/42/800/600", "alt": "City lights at night" },
+  { "src": "https://picsum.photos/id/48/800/600", "alt": "Mountain lake panorama" }
+]
+  </script>
+
+  <script>
+    var images = JSON.parse(document.getElementById('slideshow-data').textContent)
+    var currentSlide = 0
+
+    function renderSlideshow () {
+      var div = document.createElement('div')
+      div.setAttribute('class', 'slideshow-container')
+      div.setAttribute('role', 'region')
+      div.setAttribute('aria-label', 'Slideshow')
+
+      for (var i = 0; i < images.length; i++) {
+        var figure = document.createElement('figure')
+        figure.setAttribute('class', 'slideshow-slide' + (i === currentSlide ? ' active' : ''))
+
+        var img = document.createElement('img')
+        img.setAttribute('src', images[i].src)
+        img.setAttribute('alt', images[i].alt)
+        img.setAttribute('loading', i === 0 ? 'eager' : 'lazy')
+        figure.appendChild(img)
+
+        var caption = document.createElement('figcaption')
+        caption.textContent = images[i].alt
+        figure.appendChild(caption)
+
+        div.appendChild(figure)
+      }
+
+      // Navigation
+      var nav = document.createElement('nav')
+      nav.setAttribute('class', 'slideshow-nav')
+      nav.setAttribute('aria-label', 'Slideshow navigation')
+
+      var prevBtn = document.createElement('button')
+      prevBtn.setAttribute('class', 'slideshow-nav-btn')
+      prevBtn.setAttribute('aria-label', 'Previous slide')
+      prevBtn.textContent = '\u25C0 Prev'
+      prevBtn.addEventListener('click', function () {
+        currentSlide = (currentSlide - 1 + images.length) % images.length
+        renderCurrent()
+      })
+      nav.appendChild(prevBtn)
+
+      var counter = document.createElement('span')
+      counter.setAttribute('class', 'slideshow-counter')
+      counter.setAttribute('aria-live', 'polite')
+      counter.textContent = (currentSlide + 1) + ' / ' + images.length
+      nav.appendChild(counter)
+
+      var nextBtn = document.createElement('button')
+      nextBtn.setAttribute('class', 'slideshow-nav-btn')
+      nextBtn.setAttribute('aria-label', 'Next slide')
+      nextBtn.textContent = 'Next \u25B6'
+      nextBtn.addEventListener('click', function () {
+        currentSlide = (currentSlide + 1) % images.length
+        renderCurrent()
+      })
+      nav.appendChild(nextBtn)
+
+      div.appendChild(nav)
+
+      // Dots
+      var dots = document.createElement('div')
+      dots.setAttribute('class', 'slideshow-dots')
+      dots.setAttribute('role', 'tablist')
+      dots.setAttribute('aria-label', 'Slide selection')
+
+      for (var j = 0; j < images.length; j++) {
+        var dot = document.createElement('button')
+        dot.setAttribute('class', 'slideshow-dot' + (j === currentSlide ? ' active' : ''))
+        dot.setAttribute('role', 'tab')
+        dot.setAttribute('aria-selected', j === currentSlide ? 'true' : 'false')
+        dot.setAttribute('aria-label', 'Slide ' + (j + 1))
+        dot.setAttribute('data-slide', j)
+        dot.addEventListener('click', function () {
+          currentSlide = parseInt(this.getAttribute('data-slide'))
+          renderCurrent()
+        })
+        dots.appendChild(dot)
+      }
+
+      div.appendChild(dots)
+
+      return div
+    }
+
+    function renderCurrent () {
+      var body = document.getElementById('paneBody')
+      body.innerHTML = ''
+      body.appendChild(renderSlideshow())
+    }
+
+    // Keyboard navigation
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') {
+        currentSlide = (currentSlide - 1 + images.length) % images.length
+        renderCurrent()
+      } else if (e.key === 'ArrowRight') {
+        currentSlide = (currentSlide + 1) % images.length
+        renderCurrent()
+      }
+    })
+
+    renderCurrent()
+  </script>
+</body>
+</html>
